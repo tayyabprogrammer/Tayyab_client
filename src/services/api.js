@@ -279,3 +279,5 @@ export const approveReview = (id) =>
 
 export const deleteReview = (id) =>
   axios.delete(`${APEX_REVIEWS_URL}${id}`);
+
+export default axios.create({ baseURL: APEX_BASE_URL });
