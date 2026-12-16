@@ -20,30 +20,34 @@ const BlogDetail = () => {
   }, [])
 
   useEffect(() => {
-    fetchBlog()
+    let active = true
     window.scrollTo(0, 0)
-  }, [id])
 
-  const fetchBlog = async () => {
-    try {
-      const { data } = await getBlogById(id)
-      setBlog(data)
-    } catch (error) {
-      console.error('Error fetching blog:', error)
-    } finally {
-      setLoading(false)
+    const fetchBlog = async () => {
+      try {
+        setLoading(true)
+        const { data } = await getBlogById(id)
+        if (active) {
+          setBlog(data)
+        }
+      } catch (error) {
+        console.error('Error fetching blog:', error)
+      } finally {
+        if (active) {
+          setLoading(false)
+        }
+      }
     }
-  }
+
+    fetchBlog()
+    return () => {
+      active = false
+    }
+  }, [id])
 
   if (loading) {
     return (
-      <div style={{ 
-        minHeight: '100vh', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center', 
-        background: '#0a0a0a'
-      }}>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a0a' }}>
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: '3rem', marginBottom: '20px' }}>📝</div>
           <p style={{ color: '#00ffff' }}>Loading blog...</p>
@@ -54,132 +58,109 @@ const BlogDetail = () => {
 
   if (!blog) {
     return (
-      <div style={{ 
-        minHeight: '100vh', 
-        display: 'flex', 
-        flexDirection: 'column', 
-        alignItems: 'center', 
-        justifyContent: 'center', 
-        background: '#0a0a0a'
-      }}>
-        <p style={{ color: '#ff0000' }}>Blog not found</p>
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#0a0a0a' }}>
+        <p style={{ color: '#ff4444' }}>Blog not found</p>
         <button onClick={() => navigate('/blogs')} style={backButtonStyle}>← Back to Blogs</button>
       </div>
     )
   }
 
+  const dateSource = blog.published_at || blog.created_at
+  const formattedDate = dateSource
+    ? new Date(dateSource).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    : 'Recent'
+
   return (
-    <div style={{ 
-      minHeight: '100vh', 
-      background: '#0a0a0a',
-      position: 'relative',
-    }}>
-      
-      {/* Hero Section with Background Image */}
-      <div style={{
-        position: 'relative',
-        width: '100%',
-        height: isMobile ? '50vh' : '60vh',
-        overflow: 'hidden',
-      }}>
-        {/* Background Image with Overlay */}
-        <div style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundImage: blog.image && (blog.image.startsWith('http') || blog.image.startsWith('/uploads')) 
-            ? `url(${blog.image})` 
-            : 'linear-gradient(135deg, #1a1a2e, #16213e)',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}>
-          {/* Dark Overlay */}
-          <div style={{
+    <div style={{ minHeight: '100vh', background: '#0a0a0a', position: 'relative' }}>
+      {/* Hero Section */}
+      <div style={{ position: 'relative', width: '100%', height: isMobile ? '50vh' : '60vh', overflow: 'hidden' }}>
+        <div
+          style={{
             position: 'absolute',
             top: 0,
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'linear-gradient(to bottom, rgba(0,0,0,0.6), rgba(0,0,0,0.9))',
-          }} />
+            backgroundImage: blog.cover_image_url
+              ? `url(${blog.cover_image_url})`
+              : 'linear-gradient(135deg, #1a1a2e, #16213e)',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center'
+          }}
+        >
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'linear-gradient(to bottom, rgba(0,0,0,0.6), rgba(0,0,0,0.9))'
+            }}
+          />
         </div>
 
-        {/* Category Badge - Floating */}
-        <div style={{
-          position: 'absolute',
-          top: isMobile ? '100px' : '120px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 2,
-        }}>
-          <span style={{
-            display: 'inline-block',
-            padding: '6px 20px',
-            background: blog.color || '#00ffff',
-            borderRadius: '30px',
-            color: '#0a0a0a',
-            fontSize: '0.75rem',
-            fontWeight: 'bold',
-            textTransform: 'uppercase',
-            letterSpacing: '1px',
-          }}>
+        <div style={{ position: 'absolute', top: isMobile ? '100px' : '120px', left: '50%', transform: 'translateX(-50%)', zIndex: 2 }}>
+          <span
+            style={{
+              display: 'inline-block',
+              padding: '6px 20px',
+              background: blog.color,
+              borderRadius: '30px',
+              color: '#0a0a0a',
+              fontSize: '0.75rem',
+              fontWeight: 'bold',
+              textTransform: 'uppercase',
+              letterSpacing: '1px'
+            }}
+          >
             {blog.category}
           </span>
         </div>
 
-        {/* Title Container */}
-        <div style={{
-          position: 'absolute',
-          bottom: isMobile ? '40px' : '60px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: '100%',
-          maxWidth: '900px',
-          padding: isMobile ? '0 20px' : '0 30px',
-          textAlign: 'center',
-          zIndex: 2,
-        }}>
-          <h1 style={{
-            fontSize: isMobile ? '1.8rem' : '3rem',
-            fontWeight: 800,
-            color: '#fff',
-            marginBottom: '20px',
-            lineHeight: 1.3,
-            textShadow: '0 2px 10px rgba(0,0,0,0.3)',
-          }}>
+        <div
+          style={{
+            position: 'absolute',
+            bottom: isMobile ? '40px' : '60px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            width: '100%',
+            maxWidth: '900px',
+            padding: isMobile ? '0 20px' : '0 30px',
+            textAlign: 'center',
+            zIndex: 2
+          }}
+        >
+          <h1
+            style={{
+              fontSize: isMobile ? '1.8rem' : '3rem',
+              fontWeight: 800,
+              color: '#fff',
+              marginBottom: '20px',
+              lineHeight: 1.3
+            }}
+          >
             {blog.title}
           </h1>
 
-          {/* Meta Info */}
-          <div style={{
-            display: 'flex',
-            justifyContent: 'center',
-            gap: isMobile ? '15px' : '30px',
-            flexWrap: 'wrap',
-          }}>
-            <span style={{ color: '#ccc', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '5px' }}>
-              📅 {new Date(blog.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-            </span>
-            <span style={{ color: '#ccc', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '5px' }}>
-              ⏱️ {blog.readTime}
-            </span>
-            <span style={{ color: '#ccc', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '5px' }}>
-              👁️ {blog.views || 0} views
-            </span>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: isMobile ? '15px' : '30px', flexWrap: 'wrap' }}>
+            <span style={{ color: '#ccc', fontSize: '0.85rem' }}>📅 {formattedDate}</span>
+            <span style={{ color: '#ccc', fontSize: '0.85rem' }}>⏱️ {blog.readTime}</span>
+            <span style={{ color: '#ccc', fontSize: '0.85rem' }}>✍️ {blog.author_name}</span>
           </div>
         </div>
       </div>
 
       {/* Glass Card Content */}
-      <div style={{
-        maxWidth: '900px',
-        margin: isMobile ? '-30px auto 0' : '-50px auto 0',
-        padding: isMobile ? '0 15px 60px' : '0 20px 80px',
-        position: 'relative',
-        zIndex: 3,
-      }}>
+      <div
+        style={{
+          maxWidth: '900px',
+          margin: isMobile ? '-30px auto 0' : '-50px auto 0',
+          padding: isMobile ? '0 15px 60px' : '0 20px 80px',
+          position: 'relative',
+          zIndex: 3
+        }}
+      >
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -187,16 +168,13 @@ const BlogDetail = () => {
           style={{
             background: 'rgba(10, 15, 30, 0.85)',
             backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
             borderRadius: '28px',
-            border: `1px solid ${blog.color || '#00ffff'}30`,
-            boxShadow: '0 20px 50px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05)',
-            overflow: 'hidden',
+            border: `1px solid ${blog.color}30`,
+            overflow: 'hidden'
           }}
         >
-          {/* Back Button */}
           <div style={{ padding: isMobile ? '25px 25px 0' : '35px 40px 0' }}>
-            <button 
+            <button
               onClick={() => navigate('/blogs')}
               style={{
                 background: 'rgba(255,255,255,0.05)',
@@ -205,123 +183,63 @@ const BlogDetail = () => {
                 padding: '8px 20px',
                 color: '#ccc',
                 fontSize: '0.85rem',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                transition: 'all 0.3s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(255,255,255,0.1)'
-                e.currentTarget.style.color = '#00ffff'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(255,255,255,0.05)'
-                e.currentTarget.style.color = '#ccc'
+                cursor: 'pointer'
               }}
             >
               ← Back to Blogs
             </button>
           </div>
 
-          {/* Blog Content */}
-          <div style={{ 
-            padding: isMobile ? '25px 25px 35px' : '35px 45px 50px',
-          }}>
-            {/* Excerpt / Introduction */}
-            <div style={{
-              fontSize: isMobile ? '1rem' : '1.1rem',
-              lineHeight: 1.7,
-              color: '#ddd',
-              marginBottom: '30px',
-              paddingBottom: '20px',
-              borderBottom: '1px solid rgba(255,255,255,0.08)',
-              fontStyle: 'italic',
-            }}>
-              {blog.excerpt}
+          <div style={{ padding: isMobile ? '25px 25px 35px' : '35px 45px 50px' }}>
+            {blog.excerpt && (
+              <div
+                style={{
+                  fontSize: isMobile ? '1rem' : '1.1rem',
+                  lineHeight: 1.7,
+                  color: '#ddd',
+                  marginBottom: '30px',
+                  paddingBottom: '20px',
+                  borderBottom: '1px solid rgba(255,255,255,0.08)',
+                  fontStyle: 'italic'
+                }}
+              >
+                {blog.excerpt}
+              </div>
+            )}
+
+            <div
+              style={{
+                color: '#bbb',
+                lineHeight: 1.85,
+                fontSize: isMobile ? '0.95rem' : '1.05rem',
+                whiteSpace: 'pre-line'
+              }}
+            >
+              {blog.content_md}
             </div>
 
-            {/* Full Content */}
-            <div style={{
-              color: '#bbb',
-              lineHeight: 1.85,
-              fontSize: isMobile ? '0.95rem' : '1.05rem',
-            }}>
-              <p style={{ marginBottom: '20px' }}>{blog.content}</p>
-            </div>
-
-            {/* Tags Section */}
-            {(blog.tags || []).length > 0 && (
-              <div style={{
-                marginTop: '45px',
-                paddingTop: '30px',
-                borderTop: '1px solid rgba(255,255,255,0.08)',
-              }}>
-                <h4 style={{ 
-                  color: '#fff', 
-                  marginBottom: '18px', 
-                  fontSize: '0.9rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}>
-                  <span>🏷️</span> Tags
-                </h4>
+            {blog.tagsList.length > 0 && (
+              <div style={{ marginTop: '45px', paddingTop: '30px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                <h4 style={{ color: '#fff', marginBottom: '18px', fontSize: '0.9rem' }}>🏷️ Tags</h4>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-                  {blog.tags.map(tag => (
-                    <span key={tag} style={{
-                      padding: '6px 16px',
-                      background: 'rgba(255,255,255,0.05)',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: '25px',
-                      color: '#aaa',
-                      fontSize: '0.8rem',
-                      transition: 'all 0.3s ease',
-                    }}>
+                  {blog.tagsList.map((tag) => (
+                    <span
+                      key={tag}
+                      style={{
+                        padding: '6px 16px',
+                        background: 'rgba(255,255,255,0.05)',
+                        border: '1px solid rgba(255,255,255,0.08)',
+                        borderRadius: '25px',
+                        color: '#aaa',
+                        fontSize: '0.8rem'
+                      }}
+                    >
                       #{tag}
                     </span>
                   ))}
                 </div>
               </div>
             )}
-
-            {/* Share Section */}
-            <div style={{
-              marginTop: '40px',
-              paddingTop: '25px',
-              borderTop: '1px solid rgba(255,255,255,0.08)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '15px',
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <span style={{ color: '#666', fontSize: '0.8rem' }}>Share this article:</span>
-                <div style={{ display: 'flex', gap: '10px' }}>
-                  <button style={shareButton}>📘</button>
-                  <button style={shareButton}>🐦</button>
-                  <button style={shareButton}>💼</button>
-                </div>
-              </div>
-              
-              {/* Next/Prev Navigation Placeholder */}
-              <button 
-                onClick={() => navigate('/blogs')}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: blog.color || '#00ffff',
-                  fontSize: '0.85rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                }}
-              >
-                More Articles →
-              </button>
-            </div>
           </div>
         </motion.div>
       </div>
@@ -336,18 +254,7 @@ const backButtonStyle = {
   border: '1px solid #00ffff',
   borderRadius: '30px',
   color: '#00ffff',
-  cursor: 'pointer',
-}
-
-const shareButton = {
-  width: '34px',
-  height: '34px',
-  borderRadius: '50%',
-  background: 'rgba(255,255,255,0.05)',
-  border: '1px solid rgba(255,255,255,0.1)',
-  cursor: 'pointer',
-  fontSize: '1rem',
-  transition: 'all 0.3s ease',
+  cursor: 'pointer'
 }
 
 export default BlogDetail
