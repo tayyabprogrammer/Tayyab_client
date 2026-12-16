@@ -5,6 +5,7 @@ const APEX_BASE_URL =
   'https://oracleapex.com/ords/tayyab_portfolio/portfolio';
 const APEX_PROJECTS_URL = `${APEX_BASE_URL}/projects/`;
 const APEX_POSTS_URL = `${APEX_BASE_URL}/posts/`;
+const APEX_AUTH_URL = `${APEX_BASE_URL}/auth`;
 
 const PALETTE = ['#00ffff', '#ff00ff', '#44ff88', '#ffff00'];
 
@@ -92,9 +93,46 @@ const mapApexBlog = (row, idx = 0) => {
   };
 };
 
-// Admin Auth
-export const adminLogin = (email, password) =>
-  API.post('/admin/login', { email, password });
+const parseAuthResponse = (data) => {
+  const payload = typeof data === 'string' ? JSON.parse(data) : data;
+  if (payload && payload.success === false) {
+    throw new Error(payload.message || 'Authentication failed');
+  }
+  return {
+    data: payload?.user || payload,
+  };
+};
+
+// User & Google Auth (Oracle APEX REST API)
+export const signupUser = async ({ full_name, email, username, password }) => {
+  const { data } = await axios.post(`${APEX_AUTH_URL}/signup`, {
+    full_name,
+    email,
+    username,
+    password,
+  });
+  return parseAuthResponse(data);
+};
+
+export const loginUser = async ({ email, password }) => {
+  const { data } = await axios.post(`${APEX_AUTH_URL}/login`, {
+    email,
+    password,
+  });
+  return parseAuthResponse(data);
+};
+
+export const googleLoginUser = async ({ email, full_name, google_sub }) => {
+  const { data } = await axios.post(`${APEX_AUTH_URL}/google`, {
+    email,
+    full_name,
+    google_sub,
+  });
+  return parseAuthResponse(data);
+};
+
+// Admin Auth (fallback / alias to Oracle APEX login)
+export const adminLogin = (email, password) => loginUser({ email, password });
 
 // Projects (Oracle APEX REST API)
 export const getProjects = async () => {
