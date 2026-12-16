@@ -17,15 +17,36 @@ const decodeJwtPayload = (token) => {
   return JSON.parse(jsonPayload);
 };
 
+const inputStyle = {
+  width: '100%',
+  padding: '12px 14px',
+  borderRadius: '10px',
+  background: 'rgba(255, 255, 255, 0.04)',
+  border: '1px solid rgba(0, 255, 255, 0.2)',
+  color: '#fff',
+  outline: 'none',
+};
+
+const labelStyle = {
+  display: 'block',
+  color: '#cbd5e1',
+  fontSize: '0.85rem',
+  marginBottom: '6px',
+};
+
 const Signup = () => {
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
   const { signup, googleLogin } = useAuth();
   const navigate = useNavigate();
   const googleBtnRef = useRef(null);
+  const googleLoginRef = useRef(googleLogin);
+  googleLoginRef.current = googleLogin;
 
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
@@ -35,7 +56,7 @@ const Signup = () => {
         setError('');
         setLoading(true);
         const profile = decodeJwtPayload(response.credential);
-        await googleLogin({
+        await googleLoginRef.current({
           email: profile.email,
           full_name: profile.name,
           google_sub: profile.sub,
@@ -67,7 +88,7 @@ const Signup = () => {
 
     if (window.google?.accounts?.id) {
       initGoogle();
-    } else {
+    } else if (!document.querySelector('script[src="https://accounts.google.com/gsi/client"]')) {
       const script = document.createElement('script');
       script.src = 'https://accounts.google.com/gsi/client';
       script.async = true;
@@ -75,22 +96,32 @@ const Signup = () => {
       script.onload = initGoogle;
       document.body.appendChild(script);
     }
-  }, [googleLogin, navigate]);
+  }, [navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
     if (!name.trim() || !email.trim() || !password) {
-      setError('Please fill in all fields.');
+      setError('Please fill in all required fields.');
       return;
     }
     if (password.length < 6) {
       setError('Password must be at least 6 characters.');
       return;
     }
+
+    const finalUsername =
+      username.trim() || email.trim().split('@')[0].replace(/[^a-zA-Z0-9_]/g, '');
+
     try {
       setLoading(true);
-      await signup(name, email, password);
+      await signup({
+        full_name: name.trim(),
+        email: email.trim(),
+        username: finalUsername,
+        password,
+      });
       navigate('/');
     } catch (err) {
       setError(
@@ -170,86 +201,46 @@ const Signup = () => {
           style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
         >
           <div>
-            <label
-              style={{
-                display: 'block',
-                color: '#cbd5e1',
-                fontSize: '0.85rem',
-                marginBottom: '6px',
-              }}
-            >
-              Full Name
-            </label>
+            <label style={labelStyle}>Full Name</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Tayyab Mughal"
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: '10px',
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(0, 255, 255, 0.2)',
-                color: '#fff',
-                outline: 'none',
-              }}
+              style={inputStyle}
             />
           </div>
 
           <div>
-            <label
-              style={{
-                display: 'block',
-                color: '#cbd5e1',
-                fontSize: '0.85rem',
-                marginBottom: '6px',
-              }}
-            >
-              Email Address
-            </label>
+            <label style={labelStyle}>Username</label>
+            <input
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="tayyab_mughal"
+              style={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>Email Address</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: '10px',
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(0, 255, 255, 0.2)',
-                color: '#fff',
-                outline: 'none',
-              }}
+              style={inputStyle}
             />
           </div>
 
           <div>
-            <label
-              style={{
-                display: 'block',
-                color: '#cbd5e1',
-                fontSize: '0.85rem',
-                marginBottom: '6px',
-              }}
-            >
-              Password
-            </label>
+            <label style={labelStyle}>Password</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: '10px',
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(0, 255, 255, 0.2)',
-                color: '#fff',
-                outline: 'none',
-              }}
+              style={inputStyle}
             />
           </div>
 
