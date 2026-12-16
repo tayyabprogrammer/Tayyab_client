@@ -6,7 +6,10 @@ import Navbar from './Components/ui/Navbar'
 import Footer from './Components/Sections/Footer'
 import WhatsAppButton from './Components/ui/WhatsappButton'
 import Loader from './Components/ui/Loader'
+import { AuthProvider } from './context/AuthContext'
 
+const Login = lazy(() => import('./pages/Login'))
+const Signup = lazy(() => import('./pages/Signup'))
 // Lazy load pages for code splitting
 const Home = lazy(() => import('./pages/Home'))
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))  // ✅ Alag name
@@ -82,6 +85,8 @@ function App() {
               <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/blogs" element={<Blogs />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
               <Route path="/blog/:id" element={<BlogDetail />} />
               <Route path="/privacy" element={<PrivacyPolicy/>} />
               <Route path="/terms" element={<TermsOfService/>} />
