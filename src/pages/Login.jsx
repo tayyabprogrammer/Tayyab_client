@@ -23,9 +23,12 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
   const { login, googleLogin } = useAuth();
   const navigate = useNavigate();
   const googleBtnRef = useRef(null);
+  const googleLoginRef = useRef(googleLogin);
+  googleLoginRef.current = googleLogin;
 
   // Google Sign-In Initialize
   useEffect(() => {
@@ -36,7 +39,7 @@ const Login = () => {
         setError('');
         setLoading(true);
         const profile = decodeJwtPayload(response.credential);
-        await googleLogin({
+        await googleLoginRef.current({
           email: profile.email,
           full_name: profile.name,
           google_sub: profile.sub,
@@ -68,7 +71,7 @@ const Login = () => {
 
     if (window.google?.accounts?.id) {
       initGoogle();
-    } else {
+    } else if (!document.querySelector('script[src="https://accounts.google.com/gsi/client"]')) {
       const script = document.createElement('script');
       script.src = 'https://accounts.google.com/gsi/client';
       script.async = true;
@@ -76,18 +79,18 @@ const Login = () => {
       script.onload = initGoogle;
       document.body.appendChild(script);
     }
-  }, [googleLogin, navigate]);
+  }, [navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       setError('Please fill in all fields.');
       return;
     }
     try {
       setLoading(true);
-      await login(email, password);
+      await login(email.trim(), password);
       navigate('/');
     } catch (err) {
       setError(err.message || 'Invalid credentials. Please try again.');
