@@ -11,15 +11,20 @@ const APEX_CONTACT_URL = `${APEX_BASE_URL}/contact/`;
 const APEX_REVIEWS_URL = `${APEX_BASE_URL}/reviews/`;
 const APEX_AUTH_URL = `${APEX_BASE_URL}/auth`;
 
+const JSON_HEADERS = {
+  headers: {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  },
+};
+
 const PALETTE = ['#00ffff', '#ff00ff', '#44ff88', '#ffff00'];
 
-// Helper: ORDS response items safely nikalne ke liye
 const extractItems = (data) => {
   const payload = typeof data === 'string' ? JSON.parse(data) : data;
   return Array.isArray(payload) ? payload : payload?.items || [];
 };
 
-// Helper: Agar FormData aa raha ho (Admin panel se) toh plain JSON object mein convert kare
 const normalizePayload = (input) => {
   if (input instanceof FormData) {
     const obj = {};
@@ -114,32 +119,52 @@ const parseAuthResponse = (data) => {
 };
 
 // ==========================================
-// 1. User & Google Auth (As-Is / Untouched)
+// 1. User & Google Auth (Oracle APEX ORDS)
 // ==========================================
-export const signupUser = async ({ full_name, email, username, password }) => {
-  const { data } = await axios.post(`${APEX_AUTH_URL}/signup`, {
-    full_name,
-    email,
-    username,
-    password,
-  });
+export const signupUser = async ({ full_name, name, email, username, password }) => {
+  const finalName = (full_name || name || '').trim();
+  const finalEmail = (email || '').trim();
+  const finalUsername =
+    (username || '').trim() ||
+    finalEmail.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '');
+
+  const { data } = await axios.post(
+    `${APEX_AUTH_URL}/signup`,
+    {
+      full_name: finalName,
+      name: finalName,
+      email: finalEmail,
+      username: finalUsername,
+      password,
+    },
+    JSON_HEADERS
+  );
   return parseAuthResponse(data);
 };
 
 export const loginUser = async ({ email, password }) => {
-  const { data } = await axios.post(`${APEX_AUTH_URL}/login`, {
-    email,
-    password,
-  });
+  const { data } = await axios.post(
+    `${APEX_AUTH_URL}/login`,
+    {
+      email: (email || '').trim(),
+      password,
+    },
+    JSON_HEADERS
+  );
   return parseAuthResponse(data);
 };
 
 export const googleLoginUser = async ({ email, full_name, google_sub }) => {
-  const { data } = await axios.post(`${APEX_AUTH_URL}/google`, {
-    email,
-    full_name,
-    google_sub,
-  });
+  const { data } = await axios.post(
+    `${APEX_AUTH_URL}/google`,
+    {
+      email: (email || '').trim(),
+      full_name: (full_name || '').trim(),
+      name: (full_name || '').trim(),
+      google_sub,
+    },
+    JSON_HEADERS
+  );
   return parseAuthResponse(data);
 };
 
@@ -156,10 +181,10 @@ export const getProjects = async () => {
 };
 
 export const createProject = (formData) =>
-  axios.post(APEX_PROJECTS_URL, normalizePayload(formData));
+  axios.post(APEX_PROJECTS_URL, normalizePayload(formData), JSON_HEADERS);
 
 export const updateProject = (id, formData) =>
-  axios.put(`${APEX_PROJECTS_URL}${id}`, normalizePayload(formData));
+  axios.put(`${APEX_PROJECTS_URL}${id}`, normalizePayload(formData), JSON_HEADERS);
 
 export const deleteProject = (id) =>
   axios.delete(`${APEX_PROJECTS_URL}${id}`);
@@ -183,10 +208,10 @@ export const getBlogById = async (id) => {
 };
 
 export const createBlog = (formData) =>
-  axios.post(APEX_POSTS_URL, normalizePayload(formData));
+  axios.post(APEX_POSTS_URL, normalizePayload(formData), JSON_HEADERS);
 
 export const updateBlog = (id, formData) =>
-  axios.put(`${APEX_POSTS_URL}${id}`, normalizePayload(formData));
+  axios.put(`${APEX_POSTS_URL}${id}`, normalizePayload(formData), JSON_HEADERS);
 
 export const deleteBlog = (id) =>
   axios.delete(`${APEX_POSTS_URL}${id}`);
@@ -202,10 +227,10 @@ export const getCertificates = async () => {
 };
 
 export const createCertificate = (formData) =>
-  axios.post(APEX_CERTIFICATES_URL, normalizePayload(formData));
+  axios.post(APEX_CERTIFICATES_URL, normalizePayload(formData), JSON_HEADERS);
 
 export const updateCertificate = (id, formData) =>
-  axios.put(`${APEX_CERTIFICATES_URL}${id}`, normalizePayload(formData));
+  axios.put(`${APEX_CERTIFICATES_URL}${id}`, normalizePayload(formData), JSON_HEADERS);
 
 export const deleteCertificate = (id) =>
   axios.delete(`${APEX_CERTIFICATES_URL}${id}`);
@@ -214,7 +239,7 @@ export const deleteCertificate = (id) =>
 // 5. Contact Messages (Oracle APEX ORDS)
 // ==========================================
 export const sendContactMessage = (payload) =>
-  axios.post(APEX_CONTACT_URL, normalizePayload(payload));
+  axios.post(APEX_CONTACT_URL, normalizePayload(payload), JSON_HEADERS);
 
 export const getMessages = async () => {
   const { data } = await axios.get(APEX_CONTACT_URL);
@@ -224,7 +249,7 @@ export const getMessages = async () => {
 };
 
 export const markAsRead = (id) =>
-  axios.put(`${APEX_CONTACT_URL}${id}`, { is_read: 'Y' });
+  axios.put(`${APEX_CONTACT_URL}${id}`, { is_read: 'Y' }, JSON_HEADERS);
 
 export const deleteMessage = (id) =>
   axios.delete(`${APEX_CONTACT_URL}${id}`);
@@ -240,7 +265,7 @@ export const getReviews = async () => {
 };
 
 export const submitReview = (payload) =>
-  axios.post(APEX_REVIEWS_URL, normalizePayload(payload));
+  axios.post(APEX_REVIEWS_URL, normalizePayload(payload), JSON_HEADERS);
 
 export const getAllReviews = async () => {
   const { data } = await axios.get(`${APEX_REVIEWS_URL}all`);
@@ -250,7 +275,7 @@ export const getAllReviews = async () => {
 };
 
 export const approveReview = (id) =>
-  axios.put(`${APEX_REVIEWS_URL}${id}`, { is_approved: 'Y' });
+  axios.put(`${APEX_REVIEWS_URL}${id}`, { is_approved: 'Y' }, JSON_HEADERS);
 
 export const deleteReview = (id) =>
   axios.delete(`${APEX_REVIEWS_URL}${id}`);
