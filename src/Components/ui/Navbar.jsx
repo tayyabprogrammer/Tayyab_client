@@ -1,9 +1,13 @@
 // src/Components/ui/Navbar.jsx
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
+import { useAuth } from '../../context/AuthContext'
 
 const Navbar = () => {
   const location = useLocation()
+  const navigate = useNavigate()
+  const { user, logout } = useAuth()
+
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
 
@@ -20,6 +24,12 @@ const Navbar = () => {
   useEffect(() => {
     setIsMobileMenuOpen(false)
   }, [location.pathname])
+
+  const handleLogout = () => {
+    logout()
+    setIsMobileMenuOpen(false)
+    navigate('/')
+  }
 
   const navItems = [
     { path: '/', label: 'Home' },
@@ -61,8 +71,8 @@ const Navbar = () => {
 
         {/* Desktop Nav Links */}
         {!isMobile && (
-          <div style={{ 
-            display: 'flex', 
+          <div style={{
+            display: 'flex',
             gap: '40px',
             background: 'rgba(255,255,255,0.02)',
             padding: '6px 20px',
@@ -89,25 +99,65 @@ const Navbar = () => {
           </div>
         )}
 
-        {/* Hire Me Button - Desktop */}
+        {/* Right Action Buttons - Desktop */}
         {!isMobile && (
-          <Link to="/contact" style={{
-            padding: '10px 28px',
-            background: 'linear-gradient(135deg, #00ffff, #0099ff)',
-            borderRadius: '40px',
-            color: '#0a0a0a',
-            textDecoration: 'none',
-            fontWeight: 500,
-            fontSize: '0.85rem',
-            letterSpacing: '0.5px',
-            transition: 'opacity 0.2s',
-            boxShadow: '0 2px 8px rgba(0,255,255,0.2)'
-          }}
-          onMouseEnter={e => e.currentTarget.style.opacity = '0.85'}
-          onMouseLeave={e => e.currentTarget.style.opacity = '1'}
-          >
-            Hire Me
-          </Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            {user ? (
+              <button
+                onClick={handleLogout}
+                style={{
+                  padding: '10px 22px',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  border: '1px solid rgba(0, 255, 255, 0.3)',
+                  borderRadius: '40px',
+                  color: '#00ffff',
+                  fontWeight: 500,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                Logout ({user.name})
+              </button>
+            ) : (
+              <Link
+                to="/login"
+                style={{
+                  padding: '10px 22px',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  border: '1px solid rgba(0, 255, 255, 0.3)',
+                  borderRadius: '40px',
+                  color: location.pathname === '/login' ? '#ffffff' : '#00ffff',
+                  textDecoration: 'none',
+                  fontWeight: 500,
+                  fontSize: '0.85rem',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                Login
+              </Link>
+            )}
+
+            <Link
+              to="/contact"
+              style={{
+                padding: '10px 28px',
+                background: 'linear-gradient(135deg, #00ffff, #0099ff)',
+                borderRadius: '40px',
+                color: '#0a0a0a',
+                textDecoration: 'none',
+                fontWeight: 500,
+                fontSize: '0.85rem',
+                letterSpacing: '0.5px',
+                transition: 'opacity 0.2s',
+                boxShadow: '0 2px 8px rgba(0,255,255,0.2)'
+              }}
+              onMouseEnter={e => e.currentTarget.style.opacity = '0.85'}
+              onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+            >
+              Hire Me
+            </Link>
+          </div>
         )}
 
         {/* Mobile Menu Button */}
@@ -185,17 +235,56 @@ const Navbar = () => {
               {item.label}
             </Link>
           ))}
-          <Link to="/contact" style={{
-            padding: '12px 20px',
-            background: 'linear-gradient(135deg, #00ffff, #0099ff)',
-            borderRadius: '12px',
-            color: '#0a0a0a',
-            textDecoration: 'none',
-            fontWeight: 600,
-            fontSize: '1rem',
-            textAlign: 'center',
-            marginTop: '10px'
-          }}>
+
+          {user ? (
+            <button
+              onClick={handleLogout}
+              style={{
+                padding: '12px 20px',
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid rgba(0,255,255,0.3)',
+                borderRadius: '12px',
+                color: '#00ffff',
+                fontWeight: 600,
+                fontSize: '1rem',
+                cursor: 'pointer'
+              }}
+            >
+              Logout ({user.name})
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              style={{
+                padding: '12px 20px',
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid rgba(0,255,255,0.3)',
+                borderRadius: '12px',
+                color: '#00ffff',
+                textDecoration: 'none',
+                fontWeight: 600,
+                fontSize: '1rem',
+                textAlign: 'center'
+              }}
+            >
+              Login
+            </Link>
+          )}
+
+          <Link
+            to="/contact"
+            style={{
+              padding: '12px 20px',
+              background: 'linear-gradient(135deg, #00ffff, #0099ff)',
+              borderRadius: '12px',
+              color: '#0a0a0a',
+              textDecoration: 'none',
+              fontWeight: 600,
+              fontSize: '1rem',
+              textAlign: 'center',
+              marginTop: '4px'
+            }}
+          >
             Hire Me 🚀
           </Link>
         </div>
