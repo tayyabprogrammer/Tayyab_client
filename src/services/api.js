@@ -1,8 +1,10 @@
 // src/services/api.js
 import axios from 'axios';
 
-const APEX_PROJECTS_URL =
-  'https://oracleapex.com/ords/tayyab_portfolio/portfolio/projects/';
+const APEX_BASE_URL =
+  'https://oracleapex.com/ords/tayyab_portfolio/portfolio';
+const APEX_PROJECTS_URL = `${APEX_BASE_URL}/projects/`;
+const APEX_POSTS_URL = `${APEX_BASE_URL}/posts/`;
 
 const PALETTE = ['#00ffff', '#ff00ff', '#44ff88', '#ffff00'];
 
@@ -55,6 +57,41 @@ const mapApexProject = (row, idx) => {
   };
 };
 
+const mapApexBlog = (row, idx = 0) => {
+  const tagsList = row.tags
+    ? String(row.tags)
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+    : [];
+
+  const wordCount = (row.content_md || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const readTime = `${Math.max(1, Math.ceil(wordCount / 200))} min read`;
+
+  return {
+    post_id: row.post_id ?? idx + 1,
+    title: row.title || 'Untitled Post',
+    slug: row.slug || '',
+    excerpt: row.excerpt || '',
+    content_md: row.content_md || '',
+    cover_image_url: row.cover_image_url || '',
+    category: (row.category || 'BLOG').toLowerCase(),
+    tagsList,
+    post_status: row.post_status || 'PUBLISHED',
+    published_at: row.published_at || row.created_at || null,
+    created_at: row.created_at || row.published_at || null,
+    author_name: row.author_name || 'Tayyab Mughal',
+    readTime,
+    views: 0,
+    featured: idx === 0,
+    color: PALETTE[idx % PALETTE.length],
+    icon: '📝',
+  };
+};
+
 // Admin Auth
 export const adminLogin = (email, password) =>
   API.post('/admin/login', { email, password });
@@ -73,12 +110,26 @@ export const updateProject = (id, formData) =>
   API.put(`/projects/${id}`, formData);
 export const deleteProject = (id) => API.delete(`/projects/${id}`);
 
-// Blogs
-export const getBlogs = () => API.get('/blogs');
+// Blogs (Oracle APEX REST API)
+export const getBlogs = async () => {
+  const { data } = await axios.get(APEX_POSTS_URL);
+  const rawItems = Array.isArray(data) ? data : data?.items || [];
+  return {
+    data: rawItems.map((item, idx) => mapApexBlog(item, idx)),
+  };
+};
+
+export const getBlogById = async (id) => {
+  const { data } = await axios.get(`${APEX_POSTS_URL}${id}`);
+  const row = data?.post_id ? data : data?.items?.[0];
+  return {
+    data: row ? mapApexBlog(row, 0) : null,
+  };
+};
+
 export const createBlog = (formData) => API.post('/blogs', formData);
 export const updateBlog = (id, formData) => API.put(`/blogs/${id}`, formData);
 export const deleteBlog = (id) => API.delete(`/blogs/${id}`);
-export const getBlogById = (id) => API.get(`/blogs/${id}`);
 
 // Certificates
 export const getCertificates = () => API.get('/certificates');
